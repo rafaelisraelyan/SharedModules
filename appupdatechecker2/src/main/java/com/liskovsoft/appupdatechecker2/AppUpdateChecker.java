@@ -27,6 +27,7 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
     private List<String> mChangeLog;
     private String mLatestVersionName;
     private int mLatestVersionNumber;
+    private Uri[] mDownloadUris;
 
     public AppUpdateChecker(Context context, AppUpdateCheckerListener listener) {
         this(context, listener, MIN_APK_SIZE_BYTES);
@@ -112,12 +113,19 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
                 mChangeLog = changelog;
                 mLatestVersionName = latestVersionName;
                 mLatestVersionNumber = latestVersionNumber;
+                mDownloadUris = downloadUris;
 
                 if (latestVersionNumber == mSettingsManager.getLatestVersionNumber() &&
                         checkApk(mSettingsManager.getApkPath())) {
+                    // Already on disk from a previous run, so there is nothing to fetch.
                     mListener.onUpdateFound(latestVersionName, changelog, mSettingsManager.getApkPath());
                 } else {
-                    mDownloader.download(downloadUris);
+                    // GRTubeYou: upstream called mDownloader.download() right here, so
+                    // the apk was already on its way before the user had seen anything -
+                    // the only feedback was a spinner, and "Install" appeared minutes
+                    // later with no explanation. Report the update first and let the UI
+                    // ask for the file via startDownload().
+                    mListener.onUpdateAvailable(latestVersionName, changelog);
                 }
             }
         } else {
@@ -155,6 +163,31 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
     @Override
     public void onDownloadError(Exception e) {
         mListener.onUpdateError(e);
+    }
+
+    @Override
+    public void onDownloadProgress(int percent) {
+        mListener.onDownloadProgress(percent);
+    }
+
+    /**
+     * GRTubeYou: begins the transfer that {@link #onUpdateAvailable} announced.
+     * Does nothing unless a newer version is actually pending, so a stray tap
+     * on the download button is harmless.
+     */
+    public void startDownload() {
+        if (mDownloadUris == null) {
+            Log.e(TAG, "startDownload() with no pending update");
+            return;
+        }
+
+        if (mDownloader.isInProgress()) {
+            Log.d(TAG, "download already running");
+            return;
+        }
+
+        mListener.onDownloadProgress(0);
+        mDownloader.download(mDownloadUris);
     }
 
     @Override

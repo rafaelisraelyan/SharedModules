@@ -49,7 +49,7 @@ public class AppDownloader {
         }
     }
 
-    private class AppDownloadTask extends AsyncTask<Uri[],Void,String> {
+    private class AppDownloadTask extends AsyncTask<Uri[],Integer,String> {
         @Override
         protected String doInBackground(Uri[]... args) {
             mInProgress = true;
@@ -66,6 +66,12 @@ public class AppDownloader {
             }
 
             return path;
+        }
+
+        @Override
+        protected void onProgressUpdate(Integer... values) {
+            // Runs on the main thread, so listeners may touch views directly.
+            mListener.onDownloadProgress(values[0]);
         }
 
         @Override
@@ -93,6 +99,18 @@ public class AppDownloader {
                 DownloadManager manager = new DownloadManager(mContext);
                 MyRequest request = new MyRequest(Uri.parse(uri));
                 request.setDestinationUri(Uri.fromFile(outputFile));
+                // GRTubeYou: the wrapper counts bytes for us, we only turn that
+                // into a percentage. Without a listener the transfer was invisible
+                // and the user only saw a spinner.
+                request.setProgressListener((bytesRead, contentLength, done) -> {
+                    if (contentLength > 0) {
+                        int percent = (int) Math.min(100L, bytesRead * 100L / contentLength);
+                        // publishProgress is only legal from doInBackground, and
+                        // this callback does run on that thread (the wrapper is
+                        // synchronous), so this is safe.
+                        publishProgress(percent);
+                    }
+                });
                 try {
                     long id = manager.enqueue(request);
                     int size = manager.getSizeForDownloadedFile(id);

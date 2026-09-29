@@ -31,6 +31,8 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     private static final String PREFERRED_DNS_TYPE = "preferred_dns_type";
     private static final String CONTENT_BLOCK_ALT_SERVER = "content_block_alt_server";
     private static final String IS_24_HOUR_LOCALE_ENABLED = "is_24_hour_locale_enabled";
+    /** GRTubeYou: when on, the app checks the beta update channel instead of stable. */
+    private static final String BETA_CHANNEL_ENABLED = "beta_channel_enabled";
     private static final List<Runnable> sCallbacks = new CopyOnWriteArrayList<>(); // fix ConcurrentModificationException
 
     private GlobalPreferences(Context context) {
@@ -65,6 +67,17 @@ final public class GlobalPreferences extends SharedPreferencesBase {
         return sInstance != null && sInstance.getContext() != null;
     }
 
+    /**
+     * GRTubeYou: true when the user opted into the beta update channel.
+     */
+    public static boolean isBetaChannelEnabled(Context context) {
+        return instance(context).getBoolean(BETA_CHANNEL_ENABLED, false);
+    }
+
+    public static void setBetaChannelEnabled(Context context, boolean enable) {
+        instance(context).putBoolean(BETA_CHANNEL_ENABLED, enable);
+    }
+
     @Nullable
     public static Context context() {
         return sInstance != null ? sInstance.getContext() : null;
@@ -73,7 +86,6 @@ final public class GlobalPreferences extends SharedPreferencesBase {
     public String getRecommendedPlaylistType() {
         return getString(RECOMMENDED_PLAYLIST_TYPE, PLAYLIST_TYPE_RECOMMENDATIONS);
     }
-
     public void setRecommendedPlaylistType(String type) {
         putString(RECOMMENDED_PLAYLIST_TYPE, type);
     }

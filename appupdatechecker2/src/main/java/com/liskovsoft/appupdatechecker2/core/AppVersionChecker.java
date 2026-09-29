@@ -158,7 +158,11 @@ public class AppVersionChecker {
         }
 
         if (mCurrentAppVersion == latestVersionNumber) {
-            Log.d(TAG, "We're at the latest version (" + mCurrentAppVersion + ")");
+            // GRTubeYou: name the manifest too. "We are up to date" on its own is
+            // ambiguous - it looks the same whether the right channel was read or a
+            // stale one, which is exactly the confusion we had to debug.
+            Log.d(TAG, "We're at the latest version (" + mCurrentAppVersion + "), manifest latest: " +
+                    latestVersionName + " (" + latestVersionNumber + ")");
             mListener.onChangelogReceived(true, latestVersionName, latestVersionNumber, null, downloadUrls);
             return;
         }
