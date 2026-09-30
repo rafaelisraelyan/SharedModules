@@ -139,6 +139,12 @@ project.ext {
 
     chatkitVersion = 'v0.4.1'
     gotevSpeechVersion = '1.1.7' // The latest with minSdk 17. The previous one: '1.1.2'
+    // GRTubeYou: offline Russian speech recognition. The system recognizer needs a
+    // com.google.* package, which no TV box without Google Services has, and the two
+    // "external" engines in the app are marked as bugged. Vosk runs on-device, so it
+    // is the only engine that can work on a bare Android TV box.
+    // AAR is ~11.7 MB (libvosk.so for 4 ABIs) - that is the cost of the feature.
+    voskVersion = '0.3.47'
 
     phoenixVersion = '3.0.0'
     netcipherVersion = '2.1.0'
