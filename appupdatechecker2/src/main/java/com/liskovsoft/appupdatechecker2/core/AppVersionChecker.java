@@ -92,7 +92,7 @@ public class AppVersionChecker {
         }
 
         if (versionListUrls == null || versionListUrls.length == 0) {
-            Log.w(TAG, "Supplied url update list is null or empty");
+            mListener.onCheckError(new IllegalArgumentException("Missing update manifest URLs"));
         } else if (mJsonUpdateTask == null) {
             mListener.processDownloadUrls(versionListUrls);
 
@@ -241,17 +241,11 @@ public class AppVersionChecker {
             publishProgress(0);
 
             final Uri[] urls = params[0];
-            JSONObject jo = null;
-
-            publishProgress(50);
-
+            ManifestSelector selector = new ManifestSelector(DeviceHelpers.getPrimaryAbi());
             for (Uri url : urls) {
-                jo = getJSON(url);
-                if (jo != null)
-                    break;
+                selector.consider(getJSON(url));
             }
-
-            return jo;
+            return selector.selected();
         }
 
         private JSONObject getJSON(Uri urlStr) {
@@ -261,8 +255,9 @@ public class AppVersionChecker {
                 MyRequest request = new MyRequest(urlStr);
                 long reqId = manager.enqueue(request);
 
-                InputStream content = manager.getStreamForDownloadedFile(reqId);
-                jo = new JSONObject(StreamUtils.inputStreamToString(content));
+                try (InputStream content = manager.getStreamForDownloadedFile(reqId)) {
+                    jo = new JSONObject(StreamUtils.inputStreamToString(content));
+                }
             } catch (final Exception ex) {
                 // IllegalStateException | IllegalArgumentException | JSONException | SocketTimeoutException |
                 // SocketException | StreamResetException | SSLException | ProtocolException

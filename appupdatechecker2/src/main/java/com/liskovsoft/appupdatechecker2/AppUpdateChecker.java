@@ -142,6 +142,7 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
     @Override
     public void onApkDownloaded(String path) {
         if (!checkApk(path)) {
+            onDownloadError(new IllegalStateException("Downloaded APK does not match the requested update"));
             return;
         }
 
@@ -235,6 +236,6 @@ public class AppUpdateChecker implements AppVersionCheckerListener, AppDownloade
             return false;
         }
         PackageInfo archInfo = mContext.getPackageManager().getPackageArchiveInfo(path, 0);
-        return archInfo != null && mContext.getPackageName().equals(archInfo.packageName);
+        return archInfo != null && archInfo.versionCode == mLatestVersionNumber && mContext.getPackageName().equals(archInfo.packageName);
     }
 }
